@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Multi-Speaker Discussion Analyzer</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      --bg: #F4F9FF;
+      --panel: #FFFFFF;
+      --border: #D7E9FF;
+      --accent: #7EC8FF;
+      --accent-strong: #40B4FF;
+      --accent-soft: #E6F6FF;
+      --text-main: #1B2A4A;
+      --text-sub: #5E6C8C;
+      --error: #F0849E;
+      --success: #4CCFA1;
+      --radius-lg: 22px;
+      --radius-sm: 14px;
+      --shadow: 0 20px 40px rgba(100,165,255,0.25);
+      --font: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--font);
+      background: linear-gradient(180deg,#F7FBFF,#ECF6FF 70%);
+      color: var(--text-main);
+      animation: fadeIn .6s ease-out;
+    }
+
+    main {
+      max-width: 960px;
+      margin: 32px auto 40px;
+      padding: 0 16px;
+    }
+
+    /* HERO */
+    .hero {
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+      margin-bottom:18px;
+    }
+    .hero-title-row {
+      display:flex;
+      justify-content:space-between;
+      align-items:flex-end;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+    h1 {
+      margin:0;
+      font-size:2.2rem;
+      letter-spacing:-0.02em;
+      display:flex;
+      align-items:center;
+      gap:8px;
+    }
+    .badge {
+      font-size:.8rem;
+      padding:4px 9px;
+      border-radius:999px;
+      border:1px solid var(--accent);
+      background:var(--accent-soft);
+      color:var(--accent-strong);
+      white-space:nowrap;
+    }
+    .hero-subtitle {
+      margin:0;
+      font-size:.95rem;
+      color:var(--text-sub);
+      max-width:640px;
+    }
+
+    /* GRID */
+    .grid {
+      display:grid;
+      grid-template-columns:minmax(0,1.6fr) minmax(0,1.4fr);
+      gap:16px;
+    }
+    @media (max-width:860px){
+      .grid { grid-template-columns:1fr; }
+    }
+
+    .card {
+      background:var(--panel);
+      border-radius:var(--radius-lg);
+      padding:20px 20px 16px;
+      border:1px solid var(--border);
+      box-shadow:var(--shadow);
+      animation:fadeIn .7s ease-out;
+      transition:transform .25s ease,box-shadow .25s ease;
+    }
+    .card:hover {
+      transform:translateY(-3px);
+      box-shadow:0 24px 45px rgba(120,180,255,0.28);
+    }
+    .card-header-row {
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:6px;
+      margin-bottom:4px;
+    }
+    .card h2 {
+      margin:0;
+      font-size:1.1rem;
+    }
+    .tag {
+      display:inline-flex;
+      align-items:center;
+      gap:4px;
+      padding:3px 9px;
+      border-radius:999px;
+      background:var(--accent-soft);
+      color:var(--accent-strong);
+      font-size:.78rem;
+      font-weight:500;
+      white-space:nowrap;
+    }
+    .tag-dot {
+      width:7px;height:7px;border-radius:999px;background:var(--accent-strong);
+    }
+    .muted {
+      margin:4px 0 6px;
+      font-size:.86rem;
+      color:var(--text-sub);
+    }
+    h3 {
+      margin:10px 0 4px;
+      font-size:.96rem;
+    }
+
+    /* Mode switch */
+    .mode-switch {
+      display:inline-flex;
+      padding:4px;
+      border-radius:18px;
+      background:#EAF5FF;
+      border:1px solid var(--accent);
+      margin:6px 0 8px;
+    }
+    .mode-btn {
+      border-radius:14px;
+      padding:7px 14px;
+      border:none;
+      background:transparent;
+      font-size:.8rem;
+      cursor:pointer;
+      color:var(--text-sub);
+      transition:all .18s ease;
+    }
+    .mode-btn.active {
+      background:var(--accent);
+      color:#fff;
+      box-shadow:0 8px 16px rgba(90,175,255,0.4);
+      transform:translateY(-1px);
+    }
+
+    /* Buttons */
+    .controls-row {
+      display:flex;
+      flex-wrap:wrap;
+      gap:10px;
+      align-items:center;
+      margin:8px 0 10px;
+    }
+    .btn {
+      border-radius:999px;
+      padding:9px 16px;
+      font-size:.9rem;
+      font-weight:600;
+      cursor:pointer;
+      border:none;
+      transition:all .2s cubic-bezier(.21,1.02,.73,1);
+    }
+    .btn-primary {
+      background:linear-gradient(135deg,#AEE4FF,#7EC8FF);
+      color:#053B5C;
+      box-shadow:0 10px 18px rgba(130,195,255,0.32);
+    }
+    .btn-primary:hover { transform:translateY(-3px);box-shadow:0 16px 28px rgba(130,195,255,0.46);}
+    .btn-secondary {
+      background:#F3F9FF;
+      border:2px solid var(--accent);
+      color:var(--text-main);
+    }
+    .btn-secondary:hover { transform:translateY(-2px);background:#E6F4FF;}
+    .btn:disabled { opacity:.5;cursor:default;transform:none;box-shadow:none;}
+
+    .file-label {
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding:8px 14px;
+      border-radius:16px;
+      background:#F3F9FF;
+      border:2px dashed var(--accent);
+      font-size:.86rem;
+      color:var(--text-sub);
+      cursor:pointer;
+      transition:all .18s ease;
+    }
+    .file-label:hover{background:#E6F4FF;transform:translateY(-2px);}
+    .file-label input{display:none;}
+
+    /* Status & results */
+    .status {
+      font-size:.84rem;
+      min-height:1.1em;
+      color:var(--text-sub);
+      margin:4px 0 2px;
+    }
+    .status.ok { color:var(--success);}
+    .status.error { color:var(--error);}
+    .summary-line {
+      font-size:.9rem;
+      margin:4px 0 2px;
+    }
+    .summary-line strong{color:var(--accent-strong);}
+
+    .pred-list {
+      list-style:none;
+      padding:0;
+      margin:6px 0 0;
+      font-size:.86rem;
+    }
+    .pred-item {
+      display:grid;
+      grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,.8fr);
+      gap:8px;
+      align-items:center;
+      padding:9px 11px;
+      border-radius:18px;
+      background:#F9FCFF;
+      border:2px solid var(--accent);
+      margin-bottom:6px;
+      transition:background .2s ease, transform .2s ease;
+    }
+    .pred-item:hover{background:#EAF6FF;transform:translateY(-1px);}
+    .pred-item.top1{background:var(--accent-soft);border-color:var(--accent-strong);}
+    .pred-label {font-weight:500;color:var(--text-main);}
+    .pred-time {font-variant-numeric:tabular-nums;color:var(--text-sub);}
+    .pred-score {font-variant-numeric:tabular-nums;color:var(--accent-strong);text-align:right;}
+    .hint{font-size:.8rem;color:var(--text-sub);margin:4px 0;}
+
+    .mode-panel{display:none;}
+    .mode-panel.active{display:block;}
+
+    ul.explain {padding-left:18px;font-size:.86rem;color:var(--text-sub);}
+    ul.explain li{margin-bottom:3px;}
+  </style>
+</head>
+<body>
+<main>
+  <header class="hero">
+    <div class="hero-title-row">
+      <h1>Multi-Speaker Discussion Analyzer</h1>
+      <span class="badge">41 speakers · server model</span>
+    </div>
+    <p class="hero-subtitle">
+      Upload a recorded discussion or use the microphone. The backend model estimates
+      which of the 41 enrolled speakers talked and how long each person spoke.
+    </p>
+  </header>
+
+  <section class="grid">
+    <!-- LEFT: INTERACTIVE -->
+    <article class="card">
+      <div class="card-header-row">
+        <h2>1. Input &amp; analysis</h2>
+        <span class="tag"><span class="tag-dot"></span> File &amp; live mic</span>
+      </div>
+      <p class="muted">
+        The browser handles recording and file upload, then sends audio to our
+        server running the 41-speaker model. Results show per-speaker speaking time
+        and average confidence.
+      </p>
+
+      <div class="mode-switch">
+        <button id="modeFileBtn" class="mode-btn active" type="button">Recorded audio</button>
+        <button id="modeLiveBtn" class="mode-btn" type="button">Live mic</button>
+      </div>
+
+      <!-- FILE MODE -->
+      <section id="modeFile" class="mode-panel active">
+        <h3>Mode A · Upload audio file</h3>
+        <p class="muted">Use a discussion file that contains one or more of the 41 speakers.</p>
+        <div class="controls-row">
+          <label class="file-label">
+            <span>Choose audio file</span>
+            <input id="fileInput" type="file" accept="audio/*" />
+          </label>
+          <button id="analyzeFileBtn" class="btn btn-primary" type="button">Analyze</button>
+        </div>
+        <p id="fileStatus" class="status"></p>
+        <p id="fileSummary" class="summary-line"></p>
+        <ul id="fileResultList" class="pred-list"></ul>
+        <p id="fileHint" class="hint"></p>
+      </section>
+
+      <!-- LIVE MODE -->
+      <section id="modeLive" class="mode-panel">
+        <h3>Mode B · Live microphone</h3>
+        <p class="muted">
+          Use one device as a shared mic. Press <b>Start</b>, let people talk, then press <b>Stop</b>.
+        </p>
+        <div class="controls-row">
+          <button id="startBtn" class="btn btn-primary" type="button">🎙 Start</button>
+          <button id="stopBtn" class="btn btn-secondary" type="button" disabled>⏹ Stop</button>
+        </div>
+        <p id="liveStatus" class="status"></p>
+        <p id="liveSummary" class="summary-line"></p>
+        <ul id="liveResultList" class="pred-list"></ul>
+        <p id="liveHint" class="hint"></p>
+      </section>
+    </article>
+
+    <!-- RIGHT: EXPLANATION -->
+    <article class="card">
+      <div class="card-header-row">
+        <h2>2. How the model is used</h2>
+        <span class="tag"><span class="tag-dot"></span> Overview</span>
+      </div>
+      <h3>Training (offline)</h3>
+      <ul class="explain">
+        <li>41 labeled speakers (spk001 – spk041).</li>
+        <li>Audio &rarr; 16 kHz mono, 1-second chunks.</li>
+        <li>Features: MFCC + Δ + Δ² (40×3 = 120 dims).</li>
+        <li>Model: 1D-CNN + GRU + Dense (41-way softmax).</li>
+      </ul>
+      <h3>Inference (this demo)</h3>
+      <ul class="explain">
+        <li>Browser records or uploads audio.</li>
+        <li>Audio is sent to the Flask server via HTTP.</li>
+        <li>The server runs the 41-speaker model on each chunk.</li>
+        <li>Predictions are aggregated into per-speaker speaking time
+            and average confidence.</li>
+      </ul>
+    </article>
+  </section>
+</main>
+
+<script>
+  // 🔗 백엔드 주소 (네가 준 ngrok URL)
+  //const BACKEND_URL = "https://nonpedagogical-jamel-steeplelike.ngrok-free.dev/analyze";
+  const BACKEND_URL = "https://ttentorial-shirlee-tumid.ngrok-free.dev/analyze";
+
+  // ---------- Mode switch ----------
+  const modeFileBtn = document.getElementById("modeFileBtn");
+  const modeLiveBtn = document.getElementById("modeLiveBtn");
+  const modeFile = document.getElementById("modeFile");
+  const modeLive = document.getElementById("modeLive");
+
+  function setMode(mode) {
+    if (mode === "file") {
+      modeFileBtn.classList.add("active");
+      modeLiveBtn.classList.remove("active");
+      modeFile.classList.add("active");
+      modeLive.classList.remove("active");
+    } else {
+      modeLiveBtn.classList.add("active");
+      modeFileBtn.classList.remove("active");
+      modeLive.classList.add("active");
+      modeFile.classList.remove("active");
+    }
+  }
+  modeFileBtn.addEventListener("click", () => setMode("file"));
+  modeLiveBtn.addEventListener("click", () => setMode("live"));
+
+  // 공통: 결과 렌더링
+  function secondsToPretty(sec) {
+    if (!isFinite(sec) || sec < 0) return "0.0 s";
+    if (sec < 60) return sec.toFixed(1) + " s";
+    const m = Math.floor(sec / 60);
+    const s = sec - m * 60;
+    return `${m} min ${s.toFixed(1)} s`;
+  }
+
+  function renderResult(target, data) {
+    const speakers = data.speakers || [];
+    const total = data.total_duration_sec || 0;
+    const num   = data.num_speakers_estimated || speakers.length;
+    const lowConf = speakers[0] && speakers[0].avg_confidence < 0.6;
+
+    if (target === "file") {
+      const status = document.getElementById("fileStatus");
+      const summary = document.getElementById("fileSummary");
+      const list = document.getElementById("fileResultList");
+      const hint = document.getElementById("fileHint");
+
+      status.textContent = "Analysis complete.";
+      status.className = "status ok";
+
+      summary.textContent = `Estimated ${num} speaker(s), total duration ${secondsToPretty(total)}.`;
+      list.innerHTML = "";
+      speakers.forEach((spk, idx) => {
+        const li = document.createElement("li");
+        li.className = "pred-item" + (idx === 0 ? " top1" : "");
+        li.innerHTML = `
+          <span class="pred-label">${spk.id}</span>
+          <span class="pred-time">${secondsToPretty(spk.duration_sec)}</span>
+          <span class="pred-score">${(spk.avg_confidence * 100).toFixed(1)} %</span>
+        `;
+        list.appendChild(li);
+      });
+      hint.textContent = lowConf
+        ? "Top-1 confidence < 0.6 – in practice we would suggest a longer or cleaner recording."
+        : "Top-1 confidence is reasonably high. Speaker estimates are likely reliable.";
+    } else {
+      const status = document.getElementById("liveStatus");
+      const summary = document.getElementById("liveSummary");
+      const list = document.getElementById("liveResultList");
+      const hint = document.getElementById("liveHint");
+
+      status.textContent = "Analysis complete.";
+      status.className = "status ok";
+
+      summary.textContent = `Estimated ${num} speaker(s), session length ${secondsToPretty(total)}.`;
+      list.innerHTML = "";
+      speakers.forEach((spk, idx) => {
+        const li = document.createElement("li");
+        li.className = "pred-item" + (idx === 0 ? " top1" : "");
+        li.innerHTML = `
+          <span class="pred-label">${spk.id}</span>
+          <span class="pred-time">${secondsToPretty(spk.duration_sec)}</span>
+          <span class="pred-score">${(spk.avg_confidence * 100).toFixed(1)} %</span>
+        `;
+        list.appendChild(li);
+      });
+      hint.textContent = lowConf
+        ? "Top-1 confidence < 0.6 – in a real deployment we would show a stronger warning."
+        : "Top-1 confidence is reasonably high for this live session.";
+    }
+  }
+
+  // ---------- FILE MODE ----------
+  const fileInput = document.getElementById("fileInput");
+  const analyzeFileBtn = document.getElementById("analyzeFileBtn");
+  const fileStatus = document.getElementById("fileStatus");
+  const fileSummary = document.getElementById("fileSummary");
+  const fileResultList = document.getElementById("fileResultList");
+  const fileHint = document.getElementById("fileHint");
+
+  function clearFileResults() {
+    fileSummary.textContent = "";
+    fileResultList.innerHTML = "";
+    fileHint.textContent = "";
+  }
+
+  async function analyzeFile() {
+    clearFileResults();
+    fileStatus.textContent = "";
+    fileStatus.className = "status";
+
+    const file = fileInput.files && fileInput.files[0];
+    if (!file) {
+      fileStatus.textContent = "Please choose an audio file.";
+      fileStatus.classList.add("error");
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append("audio", file, file.name);
+
+    analyzeFileBtn.disabled = true;
+    fileStatus.textContent = "Uploading and analyzing on the server…";
+    fileStatus.className = "status ok";
+
+    try {
+      const res = await fetch(BACKEND_URL, {
+        method: "POST",
+        body: formData
+      });
+      if (!res.ok) {
+        let msg = "Server error";
+        try {
+          const err = await res.json();
+          if (err.error) msg = err.error;
+        } catch {}
+        throw new Error(msg);
+      }
+      const data = await res.json();
+      renderResult("file", data);
+    } catch (err) {
+      console.error(err);
+      fileStatus.textContent = "Analysis failed: " + err.message;
+      fileStatus.className = "status error";
+    } finally {
+      analyzeFileBtn.disabled = false;
+    }
+  }
+  analyzeFileBtn.addEventListener("click", analyzeFile);
+
+  // ---------- LIVE MODE ----------
+  const startBtn = document.getElementById("startBtn");
+  const stopBtn = document.getElementById("stopBtn");
+  const liveStatus = document.getElementById("liveStatus");
+  const liveSummary = document.getElementById("liveSummary");
+  const liveResultList = document.getElementById("liveResultList");
+  const liveHint = document.getElementById("liveHint");
+
+  let mediaRecorder = null;
+  let recordedChunks = [];
+
+  function clearLiveResults() {
+    liveSummary.textContent = "";
+    liveResultList.innerHTML = "";
+    liveHint.textContent = "";
+  }
+
+  async function startRecording() {
+    clearLiveResults();
+    liveStatus.textContent = "";
+    liveStatus.className = "status";
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      liveStatus.textContent = "This browser does not support microphone access.";
+      liveStatus.classList.add("error");
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      recordedChunks = [];
+      mediaRecorder = new MediaRecorder(stream);
+
+      mediaRecorder.ondataavailable = (e) => {
+        if (e.data.size > 0) recordedChunks.push(e.data);
+      };
+      mediaRecorder.onstop = () => {
+        stream.getTracks().forEach(t => t.stop());
+        sendLiveRecording();
+      };
+
+      mediaRecorder.start();
+      startBtn.disabled = true;
+      stopBtn.disabled = false;
+      liveStatus.textContent = "Recording… press Stop when finished.";
+      liveStatus.className = "status ok";
+    } catch (err) {
+      console.error(err);
+      liveStatus.textContent = "Microphone permission was denied.";
+      liveStatus.className = "status error";
+    }
+  }
+
+  function stopRecording() {
+    if (!mediaRecorder) return;
+    stopBtn.disabled = true;
+    startBtn.disabled = false;
+    mediaRecorder.stop();
+    liveStatus.textContent = "Processing recorded audio…";
+    liveStatus.className = "status ok";
+  }
+
+  async function sendLiveRecording() {
+    if (!recordedChunks.length) {
+      liveStatus.textContent = "No audio recorded. Please try again.";
+      liveStatus.className = "status error";
+      return;
+    }
+    const blob = new Blob(recordedChunks, { type: "audio/webm" });
+    const formData = new FormData();
+    formData.append("audio", blob, "live_session.webm");
+
+    try {
+      const res = await fetch(BACKEND_URL, {
+        method: "POST",
+        body: formData
+      });
+      if (!res.ok) {
+        let msg = "Server error";
+        try {
+          const err = await res.json();
+          if (err.error) msg = err.error;
+        } catch {}
+        throw new Error(msg);
+      }
+      const data = await res.json();
+      renderResult("live", data);
+    } catch (err) {
+      console.error(err);
+      liveStatus.textContent = "Live analysis failed: " + err.message;
+      liveStatus.className = "status error";
+    }
+  }
+
+  startBtn.addEventListener("click", startRecording);
+  stopBtn.addEventListener("click", stopRecording);
+</script>
+</body>
+</html>
